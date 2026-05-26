@@ -1,0 +1,108 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: currency_exchange
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  db-migration:
+    build:
+      context: .
+      dockerfile: src/DbMigration/Dockerfile
+    environment:
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=currency_exchange;Username=postgres;Password=postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  currency-updater:
+    build:
+      context: .
+      dockerfile: src/CurrencyUpdater/Dockerfile
+    environment:
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=currency_exchange;Username=postgres;Password=postgres
+      Cbr__Url: http://www.cbr.ru/scripts/XML_daily.asp
+      Cbr__IntervalMinutes: 60
+    depends_on:
+      db-migration:
+        condition: service_completed_successfully
+
+  user-service:
+    build:
+      context: .
+      dockerfile: src/UserService/UserService.Api/Dockerfile
+    environment:
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=currency_exchange;Username=postgres;Password=postgres
+      Jwt__Secret: ${JWT_SECRET:-ProductionSecret_ChangeMe_Min32Chars_1234567890}
+      Jwt__AllowDevelopmentSecret: "false"
+      ASPNETCORE_URLS: http://+:8080
+    ports:
+      - "5001:8080"
+    depends_on:
+      db-migration:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  finance-service:
+    build:
+      context: .
+      dockerfile: src/FinanceService/FinanceService.Api/Dockerfile
+    environment:
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=currency_exchange;Username=postgres;Password=postgres
+      Jwt__Secret: ${JWT_SECRET:-ProductionSecret_ChangeMe_Min32Chars_1234567890}
+      Jwt__AllowDevelopmentSecret: "false"
+      ASPNETCORE_URLS: http://+:8080
+    ports:
+      - "5002:8080"
+    depends_on:
+      db-migration:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: src/ApiGateway/Dockerfile
+    environment:
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=currency_exchange;Username=postgres;Password=postgres
+      Jwt__Secret: ${JWT_SECRET:-ProductionSecret_ChangeMe_Min32Chars_1234567890}
+      Jwt__AllowDevelopmentSecret: "false"
+      ASPNETCORE_URLS: http://+:8080
+      ReverseProxy__Clusters__user-cluster__Destinations__user__Address: http://user-service:8080/
+      ReverseProxy__Clusters__finance-cluster__Destinations__finance__Address: http://finance-service:8080/
+    ports:
+      - "5000:8080"
+    depends_on:
+      user-service:
+        condition: service_healthy
+      finance-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  pgdata:

@@ -1,0 +1,94 @@
+# =========================
+#  Build output
+# =========================
+[Bb]in/
+[Oo]bj/
+[Oo]ut/
+[Ll]og/
+[Ll]ogs/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+
+# =========================
+#  Visual Studio
+# =========================
+.vs/
+*.user
+*.userosscache
+*.suo
+*.sln.docstates
+*.psess
+*.vsp
+*.vspx
+*.pdb
+*.dll
+*.exe
+*.cache
+
+# =========================
+#  Rider / VS Code
+# =========================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# =========================
+#  NuGet
+# =========================
+*.nupkg
+*.snupkg
+**/packages/*
+!**/packages/build/
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# =========================
+#  Test results / coverage
+# =========================
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+coverage*.json
+coverage*.xml
+coverage*.info
+*.coverage
+*.coveragexml
+.coverlet/
+
+# =========================
+#  Secrets / environment
+# =========================
+secrets.json
+appsettings.Development.json
+appsettings.Local.json
+appsettings.*.Local.json
+*.pfx
+*.key
+.env
+.env.*
+!.env.example
+
+# =========================
+#  Docker
+# =========================
+docker-compose.override.yml
+docker-compose.*.local.yml
+
+# =========================
+#  OS
+# =========================
+Thumbs.db
+ehthumbs.db
+.DS_Store
+desktop.ini
+
+# =========================
+#  Misc
+# =========================
+*.bak
+*.tmp
+*.orig
